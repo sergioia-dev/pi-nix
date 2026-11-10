@@ -8,6 +8,7 @@
   keybindingsJsonContent,
   planModeJsonContent,
   subagentsJsonContent,
+  billionContextJsonContent,
   bili,
   aiSkillsSrc,
   extraExtensions ? [ ],
@@ -42,6 +43,13 @@ pkgs.writeShellScriptBin "pi" ''
     export PATH="${pkgs.lib.makeBinPath [ pkgs.nodejs pkgs.libnotify graphify graphify.pythonShim bili ]}:$PATH"
 
     mkdir -p "$PI_AGENT_DIR"
+    # bili (billion-context) config: rewrite every launch (tiny file, never a store
+    # symlink, so nothing to GC). `pi.subagents` here is what decides whether bili's
+    # acp_delegate registers alongside pi-subagents or stands down.
+    export BILI_CONFIG_FILE="$PI_AGENT_DIR/billion-context.json"
+    cat > "$BILI_CONFIG_FILE" << 'PI_BILI_EOF'
+    ${billionContextJsonContent}
+  PI_BILI_EOF
 
     # ---- Local extension sanity check ----
     # Flake evaluation is pure, so builtins.pathExists on a path outside the
@@ -162,16 +170,25 @@ pkgs.writeShellScriptBin "pi" ''
     # ---- graphify pi skill ----
     # graphify ships its own pi skill (SKILL.md + references/). Install it into
     # the agent skills dir so pi loads it natively as a user skill, instead of
-    # pulling it from the graphify-pi npm extension. Guarded by graphify's own
-    # version stamp so the python startup cost is paid only when the skill is
-    # missing or outdated.
+    # pulling it from the graphify-pi npm extension.
+    #
+    # Two stamps, deliberately kept apart:
+    #
+    #   .graphify_version    (beside SKILL.md, graphify's own file) holds the
+    #                        bare package version. Upstream compares it to
+    #                        __version__ on every run and warns "skill is from X,
+    #                        package is Y" when they differ, so our composite
+    #                        stamp must never be written there.
+    #   .graphify-pi-stamp    (ours, next to the skills dir) holds
+    #                        version-pi-nix.revision, so a patch-only change can
+    #                        force a reinstall without lying about the version.
     GRAPHIFY_SKILL_DIR="$PI_AGENT_DIR/skills/graphify"
-    if [ "$(cat "$GRAPHIFY_SKILL_DIR/.graphify_version" 2>/dev/null)" != "${graphify.skillStamp}" ]; then
+    GRAPHIFY_SKILL_STAMP="$PI_AGENT_DIR/.graphify-pi-stamp"
+    if [ "$(cat "$GRAPHIFY_SKILL_STAMP" 2>/dev/null)" != "${graphify.skillStamp}" ] \
+      || [ ! -e "$GRAPHIFY_SKILL_DIR/SKILL.md" ] \
+      || [ "$(cat "$GRAPHIFY_SKILL_DIR/.graphify_version" 2>/dev/null)" != "${graphify.version}" ]; then
       if graphify install --platform pi >/dev/null 2>&1; then
-        mkdir -p "$GRAPHIFY_SKILL_DIR"
-        # Overwrite graphify's plain __version__ stamp with our composite
-        # version+patch stamp so a patch-only change still reinstalls.
-        echo "${graphify.skillStamp}" > "$GRAPHIFY_SKILL_DIR/.graphify_version"
+        echo "${graphify.skillStamp}" > "$GRAPHIFY_SKILL_STAMP"
       else
         echo "warning: could not install the graphify pi skill; run 'graphify install --platform pi' manually" >&2
       fi

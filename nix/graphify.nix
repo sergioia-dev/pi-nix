@@ -11,11 +11,13 @@
 # Graphify straight from the upstream repo at a tag *we* pin, with the extras
 # the Pi skill documents already folded in.
 let
-  version = "0.9.78";
+  version = "0.9.100";
 
   # Local patch revision. Bump whenever a patch below changes the installed
-  # pi skill text or CLI behaviour: the wrapper compares this composite stamp
-  # against ~/.pi/agent/skills/graphify/.graphify_version and re-runs
+  # pi skill text or CLI behaviour: the wrapper keeps this composite stamp in
+  # ~/.pi/agent/.graphify-pi-stamp (its own file, NOT graphify's
+  # .graphify_version — writing our suffix there tripped graphify's
+  # "skill is from X, package is Y" warning) and re-runs
   # `graphify install --platform pi` when it differs (see nix/wrapper.nix).
   skillRevision = "2";
 
@@ -88,6 +90,7 @@ let
     watchdog # watch
     faster-whisper
     yt-dlp # video / --whisper-model
+    av # video decoding, required by faster-whisper's audio path
     jieba # chinese tokenisation
     # Visualisation: --svg.
     matplotlib
@@ -120,7 +123,7 @@ let
       owner = "Graphify-Labs";
       repo = "graphify";
       tag = "v${version}";
-      hash = "sha256-WwcYQ3m/OtGmrO/kNd2ytUbHU3pnLeHc/vOCmJaQfg0=";
+      hash = "sha256-GUilodOOzVUuJ7VLLPVzen82j4K6hM/NmagY+U7KsSc=";
     };
 
     build-system = [ pkgs.python3Packages.setuptools ];
@@ -147,10 +150,6 @@ let
     # Order matters: h1-omission-recovery.patch calls `_unit_rel`, which
     # h4-reconcile-source-files.patch introduces.
     #
-    #   skill-pi-subagents  skill dispatched chunks with an `Agent` tool and
-    #                       `subagent_type="general-purpose"`, neither of which
-    #                       exists in the pi harness (M1); also claimed only
-    #                       GEMINI_API_KEY is read (M2).
     #   h4-reconcile       source_file values the model returned percent-encoded
     #                       or non-NFC were never mapped back to the dispatched
     #                       file, so nodes/edges pointed at dead paths and the
@@ -162,8 +161,13 @@ let
     #   h3-save-cache       the all-groups-skipped warning blamed a wrong `root`
     #                       for what mangled source_file values actually caused,
     #                       and named no paths (H3).
+    #
+    # The pi skill itself is NOT patched: upstream 0.9.9x folded the harness
+    # fixes we carried (native `delegate` agent, `subagent` tool dispatch) into
+    # skill-pi.md, so `graphify install --platform pi` now ships the correct
+    # text. Rebasing a skill patch on every upstream release costs more than it
+    # is worth; re-add one only if a pi-breaking Claude-ism survives upstream.
     patches = [
-      ./patches/skill-pi-subagents.patch
       ./patches/h4-reconcile-source-files.patch
       ./patches/h1-omission-recovery.patch
       ./patches/h3-save-cache-warning.patch

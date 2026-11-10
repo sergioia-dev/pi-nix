@@ -29,14 +29,6 @@
       "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
       "api": "google-generative-ai",
       "apiKey": "$GEMINI_API_KEY"
-    },
-
-    "litellm": {
-      "name": "LiteLLM",
-      "api": "openai-completions",
-      "baseUrl": "https://llm.linktic.co/v1",
-      "apiKey": "$LITELLM_API_KEY",
-      "models": [{ "id": "DeepSeek_V4", "name": "DeepSeek_V4" }]
     }
   }
 }

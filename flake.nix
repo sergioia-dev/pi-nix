@@ -23,24 +23,19 @@
       #   nix run .#add-npm-dep
       # to regenerate extensions/package.json + extensions/package-lock.json.
       npmExtensionSpecs = [
-        "@narumitw/pi-usage@0.60.10"
         "pi-catppuccin-tui@0.1.3"
-        "@nguyenquangthai/pi-todo@0.6.3"
-        "pi-pixel-header@1.0.2"
-        "pi-web-access@0.27.0"
-        "@gotgenes/pi-permission-system@31.1.0"
+        "@nredd/pi-todo@2.13.11"
+        "pi-web-access@0.47.0"
         "pi-loop-police@1.14.1"
-        "@firstpick/pi-extension-nixos-wiki-local@0.1.7"
-        "pi-env-probe@0.1.5"
-        "pi-hashline-edit-pro@3.0.2"
-        "pi-simplify@0.2.3"
-        "pi-hermes-memory@0.9.7"
-        "@narumitw/pi-plan-mode@0.56.0"
+        "pi-env-probe@0.1.12"
+        "pi-hashline-edit-pro@7.1.1"
+        "pi-hermes-memory@0.10.0"
+        "@narumitw/pi-plan-mode@0.60.0"
         "bigpowers@2.88.2"
-        "pi-subagents@0.76.1"
-        "billion-context@0.1.194"
-        "@dietrichgebert/ponytail@5.2.0"
-        "pi-desktop-notifications@0.1.1"
+        "pi-subagents@0.87.0"
+        "billion-context@0.1.213"
+        "@dietrichgebert/ponytail@5.3.3"
+        "@pi-unipi/notify@3.0.3"
         "@sergioia-dev/pi-nvim@0.2.7"
       ];
     in
@@ -143,49 +138,41 @@
         # the `subagents_enable` loader, which is what consumers that dispatch
         # children immediately (e.g. the graphify skill's Part B) rely on.
         subagentsToolActivation = "eager";
+        # --- bili / billion-context (native-lane delegate, ~/.pi/agent/billion-context.json) ---
+        # bili carries its own `acp_delegate` sub-agent system. pi-subagents is the one
+        # this config standardises on, so bili's stays off: `enabled = false` registers
+        # nothing and stops the per-session "pi-subagents detected — acp_delegate has
+        # been automatically disabled" warning. Set true to keep acp_delegate instead
+        # (pi-subagents roles then have no ACP tools and use bili's proxy-style channel).
+        billionContextDelegate = false;
         # --- pi-plan-mode (declarative /plan config) ---
         # Wires through to ~/.pi/agent/pi-plan-mode.json. Empty safeSubcommands
         # preserves the built-in fail-closed shell policy; omit toggleShortcut to
         # keep the global Plan-mode keybinding disabled.
         planThinkingLevel = "inherit";
         planDefaultTools = [
-          "read"
-          "bash"
-          "grep"
-          "find"
-          "ls"
-          "memory_add"
-          "memory_remove"
-          "memory_search"
-          "memory_replace"
-          "session_search"
-          "todo_diagnose"
-          "todo_update"
-          "todo_write"
-          "todo_read"
-          "bigpowers_skill"
-          "nixoswiki_search"
-          "nixoswiki_read"
-          "nixoswiki_related"
-          "nixoswiki_sections"
-          "skill_manage"
-          "web_search"
-          "fetch_content"
-          "get_search_content"
-          "nixoswiki_extract"
           "acp_cache"
-          "acp_delegate"
-          "acp_delegate_cancel"
-          "acp_delegate_wait"
+          "acp_read_original_image"
           "acp_status"
-          "anchor_grep"
           "bg_wait"
+          "bigpowers_skill"
           "compress"
           "decompress"
+          "contact_supervisor"
+          "fetch_content"
+          "get_search_content"
+          "grep"
+          "memory_add"
+          "memory_remove"
+          "memory_replace"
+          "memory_search"
+          "notify_user"
+          "read"
           "search_context"
+          "session_search"
           "source_check"
-          "subagent"
-          "subagent_supervisor"
+          "todo"
+          "web_search"
         ];
         planRetention = "clear-on-start";
         planExportPath = "PLAN.md";

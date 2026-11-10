@@ -12,10 +12,10 @@
  # (#1423); re-exported here as _GRAPHIFY_OUT for the existing call sites.
  from graphify.paths import GRAPHIFY_OUT as _GRAPHIFY_OUT
 +from graphify.paths import nfc
+ from graphify.paths import os_long_path as _os_long_path
  from graphify.paths import os_replace_with_fallback as _os_replace_with_fallback
  
- # AST cache entries are the output of graphify's own extractor code, so they
-@@ -1417,6 +1419,25 @@
+@@ -1522,6 +1524,25 @@
      return source_identity, normalize_value
  
  
@@ -41,7 +41,7 @@
  def save_semantic_cache(
      nodes: list[dict],
      edges: list[dict],
-@@ -1630,6 +1651,7 @@
+@@ -1735,6 +1756,7 @@
  
      saved = 0
      skipped_not_file = 0
@@ -49,7 +49,7 @@
      for fpath, result in by_file.items():
          cache_path, p = _recover_group_path(fpath)
          if p.is_file():
-@@ -1708,13 +1730,41 @@
+@@ -1813,13 +1835,41 @@
              saved += 1
          else:
              skipped_not_file += 1

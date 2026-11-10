@@ -104,6 +104,7 @@
   # --- pi-subagents (declarative config) ---
   # Written to $PI_AGENT_DIR/extensions/subagent/config.json. See flake.nix.
   subagentsToolActivation ? "eager",
+  billionContextDelegate ? false,
   # --- pi-notify (declarative config, settings.json `piNotify` key) ---
   # @raidou/pi-notify reads these at session start. Delivery on Linux goes
   # through node-notifier -> notify-send, which the wrapper puts on PATH.
@@ -418,6 +419,14 @@ let
     toolActivation = subagentsToolActivation;
   };
 
+  # ---- bili (billion-context) config JSON ----
+  # bili reads its config from $BILI_CONFIG_FILE (set in ./wrapper.nix) and takes the
+  # native-lane delegate policy from `pi.subagents`. This is the switch that decides
+  # whether its acp_delegate coexists with pi-subagents or stands down silently.
+  billionContextJsonContent = builtins.toJSON {
+    pi.subagents = if billionContextDelegate then { forceEnable = true; } else { enabled = false; };
+  };
+
   settingsJson = pkgs.writeText "settings.json" settingsJsonContent;
   planModeJson = pkgs.writeText "pi-plan-mode.json" planModeJsonContent;
 
@@ -431,6 +440,7 @@ let
     + keybindingsJsonContent
     + planModeJsonContent
     + subagentsJsonContent
+    + billionContextJsonContent
     + "${aiSkillsSrc}"
   );
   # ---- Graphify (also exposed standalone) ----
@@ -459,6 +469,7 @@ let
       keybindingsJsonContent
       planModeJsonContent
       subagentsJsonContent
+      billionContextJsonContent
       aiSkillsSrc
       bili
       extraExtensions
