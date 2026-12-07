@@ -219,6 +219,18 @@ defaults.
 | `extraPrompts` | array | `[]` | Additional local prompt template paths or directories |
 | `extraThemes` | array | `[]` | Additional local theme paths or directories |
 
+`extraExtensions` also carries two repo-tracked bridges, so a fresh install gets them without
+copying into `$PI_AGENT_DIR/extensions`:
+
+- `local-extensions/telegram-plan` — the Telegram ↔ plan-mode bridge (`/plan`, the
+  questionnaire/plan mirrors, `/plan-fresh`); its peers are the `@llblab/pi-telegram` and
+  `@narumitw/pi-plan-mode` npm specs below.
+- `local-extensions/plan-subagent` — only provides the `globalThis.__piPlanSubagentLaunch` hook
+  the plan-mode patch (`nix/patches/plan-mode-subagent-toggle.mjs`) calls for the "Background
+  subagent" option. Hook name and preset shape (`{model:{provider,modelId}, thinkingLevel?}`) are
+  the frozen contract with that patch. Its self-check (`check.mjs`) runs under `nix flake check`,
+  so a drift between the hook and the patch fails the build instead of the menu silently breaking.
+
 ### Extensions (required)
 
 | Setting | Type | Description |

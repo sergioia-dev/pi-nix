@@ -42,7 +42,11 @@ in
 
 pkgs.runCommand "pi-all-extensions"
   {
-    nativeBuildInputs = [ pkgs.coreutils ];
+    nativeBuildInputs = [
+      pkgs.coreutils
+      pkgs.nodejs
+      pkgs.opencode
+    ];
     preferLocalBuild = true;
   }
   ''
@@ -58,6 +62,13 @@ pkgs.runCommand "pi-all-extensions"
       echo "ERROR: ${npmExtensionsDir} not found" >&2
       exit 1
     fi
+
+    # ---- 1b. Patch plan-mode: "Use subagent" toggle on the fresh-implementation menu ----
+    if [ -d $out/node_modules/@narumitw/pi-plan-mode ]; then
+      chmod -R u+w $out/node_modules/@narumitw/pi-plan-mode
+      ${pkgs.nodejs}/bin/node ${./patches/plan-mode-subagent-toggle.mjs} $out/node_modules/@narumitw/pi-plan-mode
+    fi
+
 
     # ---- 2. Git extensions into $out/git/github.com/<owner>/<repo>/ ----
     ${gitCopyCommands}

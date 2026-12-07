@@ -3,19 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "dependencies": {
+    "@alexanderfortin/pi-deepseek-usage": "0.4.0",
     "@dietrichgebert/ponytail": "5.3.3",
-    "@narumitw/pi-plan-mode": "0.60.0",
+    "@dumbmice/pi-deepseek-websearch": "0.1.7",
+    "@llblab/pi-telegram": "0.59.2",
+    "@narumitw/pi-plan-mode": "0.63.4",
     "@nredd/pi-todo": "2.13.11",
-    "@pi-unipi/notify": "3.0.3",
-    "@sergioia-dev/pi-nvim": "0.2.7",
-    "bigpowers": "2.88.2",
+    "@sergioia_dev/pi-nix": "0.1.3",
+    "@sergioia-dev/pi-nvim": "0.2.9",
     "billion-context": "0.1.213",
+    "modern-web-guidance": "1.0.3",
     "pi-catppuccin-tui": "0.1.3",
     "pi-env-probe": "0.1.12",
     "pi-hashline-edit-pro": "7.1.1",
     "pi-hermes-memory": "0.10.0",
     "pi-loop-police": "1.14.1",
-    "pi-subagents": "0.87.0",
-    "pi-web-access": "0.47.0"
+    "pi-opencode-cli-bridge": "0.2.23",
+    "pi-sleep-agent": "0.8.23",
+    "pi-subagents": "0.90.0",
+    "pi-vim": "0.16.0"
   }
 }

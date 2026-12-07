@@ -105,19 +105,6 @@
   # Written to $PI_AGENT_DIR/extensions/subagent/config.json. See flake.nix.
   subagentsToolActivation ? "eager",
   billionContextDelegate ? false,
-  # --- pi-notify (declarative config, settings.json `piNotify` key) ---
-  # @raidou/pi-notify reads these at session start. Delivery on Linux goes
-  # through node-notifier -> notify-send, which the wrapper puts on PATH.
-  piNotifyEnabled ? true,
-  piNotifyFinished ? true,
-  # false = also toast while the terminal is focused. Upstream default is
-  # true (unfocused only), which looks like "no notifications" when you are
-  # watching the session.
-  piNotifyOnlyWhenUnfocused ? false,
-  piNotifyUnfocusedActivityThresholdSecs ? 30,
-  piNotifyNotifyTools ? [ ],
-  piNotifyEvents ? { },
-  piNotifyTmuxSymbol ? "🔔",
   gitExtensions,
   npmExtensionSrc,
   npmExtensionSpecs, # list of "name" or "name@version"
@@ -129,7 +116,15 @@
 let
 
   inherit (pkgs) lib;
-  basePi = pkgs.pi-coding-agent;
+
+  # Show async subagent sessions in /resume, nested under the session that
+  # spawned them (they live in <sessionsDir>/<parentId>/async-<runId>/, which
+  # the stock session lister never reads).
+  basePi = pkgs.pi-coding-agent.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      ${pkgs.nodejs}/bin/node ${./patches/resume-show-subagent-sessions.mjs} packages/coding-agent/src/core/session-manager.ts
+    '';
+  });
 
   # ---- ai-skills source (declarative fetch with submodules) ----
   # The hash covers the gitlab repo + submodule commits. After changing
@@ -378,16 +373,6 @@ let
     prompts = extraPrompts;
     themes = extraThemes;
 
-    # --- pi-notify (@raidou/pi-notify reads this block) ---
-    piNotify = {
-      enabled = piNotifyEnabled;
-      finished = piNotifyFinished;
-      onlyNotifyWhenUnfocused = piNotifyOnlyWhenUnfocused;
-      unfocusedActivityThresholdSecs = piNotifyUnfocusedActivityThresholdSecs;
-      notifyTools = piNotifyNotifyTools;
-      events = piNotifyEvents;
-      tmuxSymbol = piNotifyTmuxSymbol;
-    };
   };
   # ---- pi-plan-mode config JSON ----
   # Separate from settings.json; the extension reads it at session start
@@ -523,5 +508,10 @@ in
       '';
     };
   };
+  # Hermetic wrapper-runtime checks (`nix flake check`). See docs/TEST-PLAN.md.
+  checks = import ./checks.nix {
+    inherit pkgs lib;
+  };
+
   formatter = pkgs.nixfmt;
 }

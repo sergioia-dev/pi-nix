@@ -25,18 +25,23 @@
       npmExtensionSpecs = [
         "pi-catppuccin-tui@0.1.3"
         "@nredd/pi-todo@2.13.11"
-        "pi-web-access@0.47.0"
+        "@dumbmice/pi-deepseek-websearch@0.1.7"
         "pi-loop-police@1.14.1"
         "pi-env-probe@0.1.12"
         "pi-hashline-edit-pro@7.1.1"
         "pi-hermes-memory@0.10.0"
-        "@narumitw/pi-plan-mode@0.60.0"
-        "bigpowers@2.88.2"
-        "pi-subagents@0.87.0"
+        "@narumitw/pi-plan-mode@0.63.4"
+        "pi-subagents@0.90.0"
         "billion-context@0.1.213"
         "@dietrichgebert/ponytail@5.3.3"
-        "@pi-unipi/notify@3.0.3"
-        "@sergioia-dev/pi-nvim@0.2.7"
+        "@sergioia-dev/pi-nvim@0.2.9"
+        "@alexanderfortin/pi-deepseek-usage@0.4.0"
+        "@llblab/pi-telegram@0.59.2"
+        "pi-opencode-cli-bridge@0.2.23"
+        "pi-sleep-agent@0.8.23"
+        "modern-web-guidance@1.0.3"
+        "@sergioia_dev/pi-nix@0.1.3"
+        "pi-vim@0.16.0"
       ];
     in
     flake-utils.lib.eachDefaultSystem (
@@ -128,7 +133,14 @@
         # A missing/uninitialised checkout cannot be detected here: flake eval is
         # pure, so builtins.pathExists on a path outside the flake reports false.
         # The wrapper checks the path at launch instead (see nix/wrapper.nix).
-        extraExtensions = [ "/home/sia/Neovim-Nix/plugins/pi-nvim" ];
+        # telegram-plan and plan-subagent are repo-tracked: relative paths become store
+        # paths, so a fresh install gets both bridges without copying them into
+        # $PI_AGENT_DIR/extensions.
+        extraExtensions = [
+          "/home/sia/Neovim-Nix/plugins/pi-nvim"
+          ./local-extensions/telegram-plan
+          ./local-extensions/plan-subagent
+        ];
         extraSkills = [ ];
         extraPrompts = [ ];
         extraThemes = [ ];
@@ -172,6 +184,9 @@
           "session_search"
           "source_check"
           "todo"
+          "web_search"
+          "deepseek_search"
+          "deepseek_fetch"
           "web_search"
         ];
         planRetention = "clear-on-start";

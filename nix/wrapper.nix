@@ -12,13 +12,13 @@
   bili,
   aiSkillsSrc,
   extraExtensions ? [ ],
+  # Injectable so the checks (see ./checks.nix) can drive the runtime contract
+  # with a stub instead of the real Python build.
+  graphify ? import ./graphify.nix {
+    inherit pkgs;
+    lib = pkgs.lib;
+  },
 }:
-let
-  # Self-owned Graphify build: the upstream tag we pin, with every optional
-  # dependency the skill documents folded in (see ./graphify.nix). Replaces
-  # the old pkgs.graphify + overridePythonAttrs hack.
-  graphify = import ./graphify.nix { inherit pkgs; lib = pkgs.lib; };
-in
 pkgs.writeShellScriptBin "pi" ''
     set -e
 
@@ -40,7 +40,18 @@ pkgs.writeShellScriptBin "pi" ''
     # ambient libnotify, hence the explicit entry.
     # `bili` is the billion-context CLI (see nix/bili.nix); its entry point is
     # already built into the npm extensions tree, this just puts it on PATH.
-    export PATH="${pkgs.lib.makeBinPath [ pkgs.nodejs pkgs.libnotify graphify graphify.pythonShim bili ]}:$PATH"
+    # `opencode` is the CLI pi-opencode-cli-bridge spawns as `opencode`; without
+    # it on PATH the bridge refuses to start with "spawn opencode ENOENT".
+    export PATH="${
+      pkgs.lib.makeBinPath [
+        pkgs.nodejs
+        pkgs.libnotify
+        pkgs.opencode
+        graphify
+        graphify.pythonShim
+        bili
+      ]
+    }:$PATH"
 
     mkdir -p "$PI_AGENT_DIR"
     # bili (billion-context) config: rewrite every launch (tiny file, never a store
@@ -48,7 +59,7 @@ pkgs.writeShellScriptBin "pi" ''
     # acp_delegate registers alongside pi-subagents or stands down.
     export BILI_CONFIG_FILE="$PI_AGENT_DIR/billion-context.json"
     cat > "$BILI_CONFIG_FILE" << 'PI_BILI_EOF'
-    ${billionContextJsonContent}
+  ${billionContextJsonContent}
   PI_BILI_EOF
 
     # ---- Local extension sanity check ----
@@ -73,56 +84,50 @@ pkgs.writeShellScriptBin "pi" ''
       ln -s "$PI_PARENT" "$HOME/.pi"
     fi
 
-    # ---- Stamp check: if config changed or store path GCd, rebuild ----
+    # ---- Config install ----
+    # Both "the stamp changed" and "the store path was GC'd" funnel through
+    # install_configs(), so the two paths cannot drift apart again.
     INSTALL_STAMP="$PI_AGENT_DIR/.install-stamp"
     DESIRED_STAMP="${configStampValue}"
 
-    if ! test -f "$INSTALL_STAMP" || test "$(cat "$INSTALL_STAMP")" != "$DESIRED_STAMP"; then
-      rm -f "$PI_AGENT_DIR/settings.json"
-      rm -f "$PI_AGENT_DIR/models.json"
-      rm -f "$PI_AGENT_DIR/keybindings.json"
-      rm -f "$PI_AGENT_DIR/pi-plan-mode.json"
+    install_configs() {
+      rm -f "$PI_AGENT_DIR/settings.json" "$PI_AGENT_DIR/models.json" \
+        "$PI_AGENT_DIR/keybindings.json" "$PI_AGENT_DIR/pi-plan-mode.json"
 
       ln -sfn ${settingsJson} "$PI_AGENT_DIR/settings.json"
 
       cat > "$PI_AGENT_DIR/models.json" << 'PI_MODELS_EOF'
-    ${modelsJsonContent}
+  ${modelsJsonContent}
   PI_MODELS_EOF
       cat > "$PI_AGENT_DIR/keybindings.json" << 'PI_KEYS_EOF'
-    ${keybindingsJsonContent}
+  ${keybindingsJsonContent}
   PI_KEYS_EOF
       cat > "$PI_AGENT_DIR/pi-plan-mode.json" << 'PI_PLAN_EOF'
-    ${planModeJsonContent}
+  ${planModeJsonContent}
   PI_PLAN_EOF
       mkdir -p "$PI_AGENT_DIR/extensions/subagent"
       cat > "$PI_AGENT_DIR/extensions/subagent/config.json" << 'PI_SUBAGENTS_EOF'
-    ${subagentsJsonContent}
+  ${subagentsJsonContent}
   PI_SUBAGENTS_EOF
 
       echo "$DESIRED_STAMP" > "$INSTALL_STAMP"
-    else
-      # Stamp matches but verify symlink targets (GC resilience)
-      for _cfg in settings.json models.json keybindings.json; do
+    }
+
+    # A store symlink whose target was garbage-collected counts as missing.
+    configs_intact() {
+      for _cfg in settings.json models.json keybindings.json pi-plan-mode.json; do
         _f="$PI_AGENT_DIR/$_cfg"
-        if test -L "$_f" && ! test -e "$(readlink "$_f")"; then
-          rm -f "$_f"
+        if test -L "$_f"; then
+          test -e "$_f" || return 1
+        else
+          test -f "$_f" || return 1
         fi
       done
-      if ! test -f "$PI_AGENT_DIR/settings.json"; then
-        rm -f "$INSTALL_STAMP"
-        ln -sfn ${settingsJson} "$PI_AGENT_DIR/settings.json"
-        cat > "$PI_AGENT_DIR/models.json" << 'PI_MODELS_EOF'
-    ${modelsJsonContent}
-  PI_MODELS_EOF
-        cat > "$PI_AGENT_DIR/keybindings.json" << 'PI_KEYS_EOF'
-    ${keybindingsJsonContent}
-  PI_KEYS_EOF
-        mkdir -p "$PI_AGENT_DIR/extensions/subagent"
-        cat > "$PI_AGENT_DIR/extensions/subagent/config.json" << 'PI_SUBAGENTS_EOF'
-    ${subagentsJsonContent}
-  PI_SUBAGENTS_EOF
-        echo "$DESIRED_STAMP" > "$INSTALL_STAMP"
-      fi
+      test -f "$PI_AGENT_DIR/extensions/subagent/config.json"
+    }
+
+    if [ "$(cat "$INSTALL_STAMP" 2>/dev/null)" != "$DESIRED_STAMP" ] || ! configs_intact; then
+      install_configs
     fi
 
     # ---- npm extensions ----
