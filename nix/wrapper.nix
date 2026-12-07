@@ -62,16 +62,13 @@ pkgs.writeShellScriptBin "pi" ''
   ${billionContextJsonContent}
   PI_BILI_EOF
 
-    # ---- Local extension sanity check ----
-    # Flake evaluation is pure, so builtins.pathExists on a path outside the
-    # flake source always reports false; the check has to happen here, at
-    # launch, where the real filesystem is visible.
+    # Store paths always exist; this catches a stale symlink or a partially
+    # installed extension directory before pi tries to load it.
     for ext in ${pkgs.lib.escapeShellArgs extraExtensions}; do
       if ! test -d "$ext"; then
         echo "pi: warning: local extension path does not exist: $ext" >&2
       elif ! test -f "$ext/index.ts" && ! test -f "$ext/package.json"; then
-        echo "pi: warning: local extension $ext is empty (uninitialised submodule?); pi-nvim session detection will not work" >&2
-        echo "pi: hint: git -C $(dirname "$(dirname "$ext")") submodule update --init" >&2
+        echo "pi: warning: local extension $ext has no index.ts or package.json" >&2
       fi
     done
 

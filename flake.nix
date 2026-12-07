@@ -128,16 +128,10 @@
 
         # --- Resources ---
         enableSkillCommands = true;
-        # pi-nvim is loaded from the neovim-nix submodule checkout: the fork routes
-        # pi's slash commands and hardens the socket bridge, which npm 0.2.5 does not.
-        # A missing/uninitialised checkout cannot be detected here: flake eval is
-        # pure, so builtins.pathExists on a path outside the flake reports false.
-        # The wrapper checks the path at launch instead (see nix/wrapper.nix).
         # telegram-plan and plan-subagent are repo-tracked: relative paths become store
         # paths, so a fresh install gets both bridges without copying them into
         # $PI_AGENT_DIR/extensions.
         extraExtensions = [
-          "/home/sia/Neovim-Nix/plugins/pi-nvim"
           ./local-extensions/telegram-plan
           ./local-extensions/plan-subagent
         ];

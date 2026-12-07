@@ -54,8 +54,8 @@ assert_not_contains "$err" "submodule update --init"
 
 new_home
 err="$("$WRAPPER_EMPTY_EXT" empty 2>&1 >/dev/null || true)"
-assert_contains "$err" "is empty (uninitialised submodule?)"
-assert_contains "$err" "submodule update --init"
+assert_contains "$err" "has no index.ts or package.json"
+assert_not_contains "$err" "submodule update --init"
 
 new_home
 err="$("$WRAPPER_VALID_EXT" valid 2>&1 >/dev/null || true)"
